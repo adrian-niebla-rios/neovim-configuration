@@ -16,6 +16,8 @@ return {
 	pick_tab = "<leader>tt",
 	-- Use the shortcut followed by 1-9 to go to that tab (<leader>t1 = first tab).
 	goto_tab = "<leader>t",
+	-- Use the shortcut to open a new empty tab (:enew).
+	new_tab = "<leader>tn",
 	-- Use the shortcut to close the current buffer tab, keeping the window layout.
 	close_tab = "<leader>tc",
 	close_tab_alt = "<C-q>",

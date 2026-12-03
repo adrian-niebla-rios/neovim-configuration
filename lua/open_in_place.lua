@@ -25,7 +25,9 @@ end
 function M.close_replaced(before)
 	for win, old in pairs(before) do
 		if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) ~= old and closable(old) then
-			vim.api.nvim_buf_delete(old, {})
+			-- :bdelete, not nvim_buf_delete (that wipes the buffer out), so the
+			-- file's marks are still there when it's opened again
+			vim.cmd("bdelete " .. old)
 		end
 	end
 end

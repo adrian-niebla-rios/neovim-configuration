@@ -34,6 +34,7 @@ local function set_keymap()
 
 	-- Supported by bufferline
 	map("n", keys.pick_tab, ":BufferLinePick<CR>", option)
+	map("n", keys.new_tab, ":enew<CR>", option)
 	for i = 1, 9 do
 		map("n", keys.goto_tab .. i, "<Cmd>BufferLineGoToBuffer " .. i .. "<CR>", option)
 	end
