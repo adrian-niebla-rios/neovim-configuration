@@ -38,20 +38,10 @@ local function set_keymap()
 	for i = 1, 9 do
 		map("n", keys.goto_tab .. i, "<Cmd>BufferLineGoToBuffer " .. i .. "<CR>", option)
 	end
-	-- Close the current tab and show the next one (Bdelete alone goes back
-	-- to the previously viewed buffer). Refuses if there are unsaved changes.
+	-- Close the current tab and show the next one (see lua/close_tab.lua).
+	-- Refuses if there are unsaved changes.
 	local function close_tab()
-		local buf = vim.api.nvim_get_current_buf()
-		if vim.bo[buf].modified then
-			vim.notify("Unsaved changes: :w first, or :Bdelete! to discard", vim.log.levels.ERROR)
-			return
-		end
-		for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-			vim.api.nvim_win_call(win, function()
-				vim.cmd("BufferLineCycleNext")
-			end)
-		end
-		vim.cmd("Bdelete " .. buf)
+		require("close_tab").close()
 	end
 	map("n", keys.close_tab, close_tab, option)
 	map("n", keys.close_tab_alt, close_tab, option)
