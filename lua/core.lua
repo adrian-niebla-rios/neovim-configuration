@@ -49,7 +49,27 @@ local function set_keymap()
 	map("n", keys.prev_tab, ":BufferLineCyclePrev<CR>", option)
 	map("n", keys.next_tab_alt, ":BufferLineCycleNext<CR>", option)
 	map("n", keys.prev_tab_alt, ":BufferLineCyclePrev<CR>", option)
-	map("n", keys.last_tab, "<C-^>", option)
+	-- Switch to the last used tab (the alternate buffer, like <C-^>). If that tab
+	-- was closed, <C-^> would reopen it: go to the tab next to the current one
+	-- instead (the one to its right, else to its left). With one tab, do nothing.
+	map("n", keys.last_tab, function()
+		local last = vim.fn.bufnr("#")
+		if last > 0 and vim.bo[last].buflisted then
+			vim.cmd("buffer " .. last)
+			return
+		end
+		local current = vim.api.nvim_get_current_buf()
+		local tabs = require("bufferline").get_elements().elements
+		for i, tab in ipairs(tabs) do
+			if tab.id == current then
+				local neighbor = tabs[i + 1] or tabs[i - 1]
+				if neighbor then
+					vim.cmd("buffer " .. neighbor.id)
+				end
+				return
+			end
+		end
+	end, option)
 
 	-- System clipboard (the "+" register)
 	map("n", keys.clipboard_copy, '"+yy', option)
@@ -78,7 +98,11 @@ local function set_keymap()
 	map("n", keys.outline, ":AerialToggle! right<CR>", option)
 
 	-- Supported by diffview
-	map("n", keys.diff_open, ":DiffviewOpen<CR>", option)
+	-- Every diff below opens through lua/git_diff.lua: opened from inside a diff,
+	-- it replaces that diff instead of stacking another one on top.
+	map("n", keys.diff_open, function()
+		require("git_diff").open()
+	end, option)
 	-- Pick a branch in Telescope, then compare the current files against it.
 	-- Not Telescope's git_branches picker: its <CR> checks the branch out and
 	-- its <C-d> deletes it.
@@ -113,7 +137,7 @@ local function set_keymap()
 						local entry = action_state.get_selected_entry()
 						actions.close(prompt_bufnr)
 						if entry then
-							vim.cmd({ cmd = "DiffviewOpen", args = { entry.value } })
+							require("git_diff").open({ entry.value })
 						end
 					end
 					-- <C-t>/<M-CR> run select_default; <CR> is mapped to open_selected globally
@@ -154,7 +178,7 @@ local function set_keymap()
 							local entry = action_state.get_selected_entry()
 							actions.close(prompt_bufnr)
 							if entry then
-								vim.cmd({ cmd = "DiffviewOpen", args = { entry.value .. suffix } })
+								require("git_diff").open({ entry.value .. suffix })
 							end
 						end
 					end
@@ -167,12 +191,12 @@ local function set_keymap()
 			})
 			:find()
 	end, option)
-	-- Draw the commit graph of all branches (like `git lg2`) in the current
-	-- window. <CR> on a commit compares the current files against it,
+	-- Show the commit graph of all branches (like `git lg2`) in a popup.
+	-- <CR> on a commit compares the current files against it,
 	-- keys.diff_commit_only shows only that commit's changes, and <CR> on a
 	-- visual selection the changes across those commits (see lua/plugins/git.lua).
 	map("n", keys.diff_graph, function()
-		require("gitgraph").draw({}, { all = true, max_count = 5000 })
+		require("git_diff").graph()
 	end, option)
 	map("n", keys.diff_close, ":DiffviewClose<CR>", option)
 
